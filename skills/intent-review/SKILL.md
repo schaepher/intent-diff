@@ -47,6 +47,11 @@ description: 把一次代码变更拆成有序意图链，产出 intent-review J
    树只用于全局阅读，链内重放仍按 `changes` 数组顺序；不要让树关系替代/打乱意图顺序。
 14. **分组说明写整体逻辑**：同一 `display_group` 的首个 change 写 `display_group_note`，
    说明这组函数/文件在调用链里的位置；单个函数可以再在自己的 `business_explanation` 里讲细节。
+15. **每次创建或更新后必须附验证表**：最终回复中必须用 Markdown 表格逐项列出**已经实际做过的验证**、
+   结果和证据（命令、输出摘要或检查对象）；不得只写“已通过/已完成”。表格至少覆盖：
+   `fill`、`validate`、覆盖检查、业务解释、单 change 单 hunk、`display_order`、
+   `parent` 与意图树、稳定 `id`、`references`/分组、`render`/`build`。
+   未执行的项写“未执行/不适用”并说明原因；验证失败但已修复的项写明修复动作。
 
 ## 流程
 
@@ -209,6 +214,7 @@ intent-review validate review.filled.json --repo . --json
 
 - 只根据**结构化错误**修复，改完重跑，直到 `ok: true`。
 - **不要**为了让校验通过而删减业务解释、合并意图或把后续代码塞进 context。
+- 创建/更新 JSON 后的最终回复必须附「输出」要求的验证表；每轮修复后都要更新表内结果。
 
 ### 7. 渲染
 
@@ -246,6 +252,7 @@ intent-review render review.filled.json -o review.html --repo .
 - 多仓时把仓库拼进 `file`（如 `web:src/a.ts`）——用 `repo` + `file`。
 - 为跨仓评审创建合成/临时 Git 仓，或把多个仓的路径硬拼成一个——用 `repos[]` 指真实 checkout。
 - 用 `parent` 把链内顺序“掰直/倒序”——parent 只影响全局树展示，重放顺序仍看 `changes` 数组。
+- 创建或更新后只回复“已通过/已完成”而不附验证表——视为未完成交付。
 
 ## 输出
 
@@ -255,3 +262,18 @@ intent-review render review.filled.json -o review.html --repo .
 2. `.intent-review/review.html`（`render` 生成，可刷新）
 3. 一句话说明：`validate` 的 `ok: true`（或仍存在的 warning 及原因）
 4. 本轮调整说明：改了哪些意图，以及是文件顺序 / 函数分组 / 解释内容 / 代码内容（用 `diff`/`watch` 输出）
+5. **验证表（强制）**：每次创建或更新后都必须在最终回复中给出，至少包含下列项目；
+   每一项填实际结果和证据，不能只写“通过”：
+
+| 验证项 | 结果 | 证据 |
+|---|---|---|
+| `fill` | 通过 / 失败已修复 | 命令与输出摘要（含 warning） |
+| `validate` | `ok: true` / 仍有哪些 error 或 warning | `validate --json` 输出摘要 |
+| 覆盖检查 | 全部变更被覆盖 / 哪些被排除 | 未报 `FINAL_STATE_MISMATCH`；被排除文件与规则 |
+| 业务解释 | 每个 change 都有非空 `business_explanation` | change 总数与解释数 |
+| 单 change 单 hunk | 全部满足 | 违例 change 或“无” |
+| `display_order` | 每个 change 已设置，且调用方先于被调用方 | 关键调用链的序号对照 |
+| `parent` 与意图树 | 非根意图都写了 `parent` | 链/意图数与树结构说明 |
+| 稳定 `id` | change/intent/chain id 唯一且修订未变 | 修订前后 id 对照 |
+| `references` / 分组 | 目标均可解析，分组说明齐全 | 检查结果或失效项 |
+| `render` / `build` | 页面已生成/刷新 | 输出路径与命令结果 |

@@ -108,7 +108,9 @@ agent **只写 JSON**，不写 HTML。
 3) 一个 change 一个 hunk；同文件多处修改拆多个 change，每个 change 写 business_explanation（为什么改）
    和 display_order（必填，按阅读顺序递增；调用方序号必须小于被调用方）。
 4) 不得提前放入后续意图的代码；不得按文件或 hunk 机械拆意图。
-5) 只输出 JSON。随后运行：
+5) 每次创建或更新 review.json 后，最终回复必须附 Markdown 验证表（实际结果 + 证据），
+   至少覆盖 fill、validate、覆盖检查、业务解释、单 hunk、display_order、parent、id、references、render。
+6) 只输出 JSON。随后运行：
    intent-review fill review.json --repo . -o review.filled.json
    intent-review validate review.filled.json --repo . --json
    按 errors[] 修复并重试直到 ok:true，再 render。
