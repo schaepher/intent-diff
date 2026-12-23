@@ -55,9 +55,9 @@
     <section class="tree-section" id="intent-tree" data-tree-section hidden>
       <header class="tree-head">
         <h1 class="tree-title">全局意图树</h1>
-        <p class="tree-sub">自上而下看意图之间的关系（允许分叉）；点击节点跳到对应链的意图。重放仍按各链的 changes 顺序。</p>
+        <p class="tree-sub">自上而下看意图之间的关系（允许分叉）；点击节点跳到对应链的意图。重放仍按各链的 changes 顺序。节点较多时按实际宽度展开，可拖动画布平移。</p>
       </header>
-      <div class="tree-canvas">
+      <div class="tree-canvas" data-tree-canvas="1">
         <ul class="tree-roots">
           {{template "tree-node" .Tree.Root}}
         </ul>

@@ -304,6 +304,97 @@ if (fs.existsSync(bin)) {
   await page.waitForTimeout(200);
   const deepTree = await page.evaluate(() => !document.querySelector('[data-tree-section]').hidden);
   check('深链 #tree 直接打开意图树', deepTree);
+
+  // 宽意图树：横向几十个节点按实际宽度展开（不挤压），可拖动画布平移。
+  const wideIntents = [];
+  for (let i = 1; i <= 30; i++) {
+    wideIntents.push({
+      id: 'w' + i, title: '意图 ' + i, summary: '说明 ' + i,
+      ...(i === 1 ? {} : { parent: 'c1/w1' }),
+      changes: treeChange('wide' + i + '.go'),
+    });
+  }
+  const wideDoc = {
+    schema_version: '1.0',
+    meta: { title: '宽树自检', base_commit: 'deadbeef', head_ref: 'main' },
+    chains: [{ id: 'c1', title: '链一', intents: wideIntents }],
+  };
+  const wideJson = path.join(dir, 'wide-tree.json');
+  const wideHtml = path.join(dir, 'wide-tree.html');
+  fs.writeFileSync(wideJson, JSON.stringify(wideDoc));
+  execFileSync(bin, ['render', wideJson, '-o', wideHtml]);
+  await page.goto(`${pathToFileURL(wideHtml).href}#tree`);
+  await page.waitForTimeout(200);
+  const wideLayout = await page.evaluate(() => {
+    const canvas = document.querySelector('.tree-canvas');
+    const cr = canvas.getBoundingClientRect();
+    const cards = Array.from(document.querySelectorAll('.tree-canvas .tree-card'));
+    const root = document.querySelector('.tree-root-card').getBoundingClientRect();
+    const widths = Array.from(new Set(cards.map((c) => Math.round(c.getBoundingClientRect().width))));
+    canvas.scrollLeft = 0;
+    const childCards = Array.from(document.querySelectorAll('.tree-children .tree-card'));
+    const minLeft = Math.min(...childCards.map((c) => c.getBoundingClientRect().left));
+    return {
+      clientWidth: canvas.clientWidth,
+      scrollWidth: canvas.scrollWidth,
+      widths,
+      minLeft,
+      canvasLeft: cr.left,
+      rootCenter: root.left + root.width / 2,
+      canvasCenter: cr.left + cr.width / 2,
+      scrollLeft: canvas.scrollLeft,
+    };
+  });
+  check('宽意图树横向可滚动', wideLayout.scrollWidth > wideLayout.clientWidth,
+    JSON.stringify(wideLayout));
+  check('意图节点按实际宽度渲染（不被挤压）',
+    wideLayout.widths.length === 1 && wideLayout.widths[0] === 280, JSON.stringify(wideLayout.widths));
+  check('宽树最左侧节点可达（无左侧裁切）',
+    wideLayout.minLeft >= wideLayout.canvasLeft, JSON.stringify(wideLayout));
+  await page.goto(`${pathToFileURL(wideHtml).href}#tree`);
+  await page.waitForTimeout(200);
+  const centered = await page.evaluate(() => {
+    const canvas = document.querySelector('.tree-canvas');
+    const cr = canvas.getBoundingClientRect();
+    const root = document.querySelector('.tree-root-card').getBoundingClientRect();
+    return {
+      rootCenter: Math.round(root.left + root.width / 2),
+      canvasCenter: Math.round(cr.left + cr.width / 2),
+      scrollLeft: canvas.scrollLeft,
+    };
+  });
+  check('宽树初始视图居中显示项目根节点',
+    Math.abs(centered.rootCenter - centered.canvasCenter) <= 2 && centered.scrollLeft > 0,
+    JSON.stringify(centered));
+  const dragBefore = await page.evaluate(() => {
+    const canvas = document.querySelector('.tree-canvas');
+    const link = document.querySelector('.tree-children .tree-link');
+    link.scrollIntoView({ block: 'center', inline: 'center' });
+    return { scrollLeft: canvas.scrollLeft, hash: location.hash };
+  });
+  const linkBox = await page.locator('.tree-children .tree-link').first().boundingBox();
+  await page.mouse.move(linkBox.x + linkBox.width / 2, linkBox.y + linkBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(linkBox.x + linkBox.width / 2 - 300, linkBox.y + linkBox.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const dragAfter = await page.evaluate(() => ({
+    scrollLeft: document.querySelector('.tree-canvas').scrollLeft,
+    hash: location.hash,
+    treeVisible: !document.querySelector('[data-tree-section]').hidden,
+  }));
+  check('拖动意图树画布可横向平移',
+    dragAfter.scrollLeft > dragBefore.scrollLeft + 200, JSON.stringify({ dragBefore, dragAfter }));
+  check('拖动后松手不误触节点跳转',
+    dragAfter.hash === dragBefore.hash && dragAfter.treeVisible, JSON.stringify(dragAfter));
+  await page.locator('.tree-canvas .tree-link').first().click();
+  await page.waitForTimeout(200);
+  const afterDragClick = await page.evaluate(() => ({
+    treeHidden: document.querySelector('[data-tree-section]').hidden,
+    chain: document.querySelector('[data-chain-section]:not([hidden])')?.getAttribute('data-chain-section'),
+  }));
+  check('拖动后正常点击节点仍可跳转',
+    afterDragClick.treeHidden && afterDragClick.chain === 'c1', JSON.stringify(afterDragClick));
 }
 
 check('无页面 JS 错误', pageErrors.length === 0, pageErrors.join(' | '));

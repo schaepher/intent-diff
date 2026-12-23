@@ -40,7 +40,7 @@ func TestBuildIntentTreeStructure(t *testing.T) {
 	for _, want := range []string{
 		`data-tree="1"`, "全局意图树", "4 个意图 · 2 条链 · 1 处分支",
 		`<section class="tree-section" id="intent-tree" data-tree-section hidden>`,
-		`class="tree-canvas"`, "自上而下",
+		`class="tree-canvas"`, `data-tree-canvas="1"`, "自上而下", "可拖动画布平移",
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("缺少 %q", want)

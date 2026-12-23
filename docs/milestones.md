@@ -201,6 +201,7 @@ $ go test ./...        # 含 TestFileLinkStaysInsideSourceRoot / TestCleanRelPat
 | 树不参与重放 | 契约：重放仍按 `changes` 数组；`TestCheckIntentTreeValid` 的文档可正常 fill/validate |
 | 默认生成树结构（不写 parent 也线性成树；显式父节点分叉） | `TestBuildImplicitLinearTree`、`TestBuildImplicitAndExplicitBranch`；SKILL 硬性约束 13 + 流程步骤 2 |
 | 顶部固定项目根节点（meta.title 收拢多链/多根） | `TestBuildIntentTreeStructure`（data-tree-synthetic / 统计行）、ui-check `固定根节点在最顶部` |
+| 宽意图树（横向数十节点）：按实际宽度展开、横向滚动、鼠标拖动画布平移、初始居中根节点 | `TestBuildIntentTreeStructure`（data-tree-canvas / 拖动提示）、ui-check `宽意图树横向可滚动`、`意图节点按实际宽度渲染（不被挤压）`、`宽树最左侧节点可达（无左侧裁切）`、`宽树初始视图居中显示项目根节点`、`拖动意图树画布可横向平移`、`拖动后松手不误触节点跳转`、`拖动后正常点击节点仍可跳转` |
 | demo 展示跨链分支 | `examples/demo/review.json` 的 parent：intent-002→001、003→002、audit-001→002 |
 
 ### 复现记录（2026-11-02）

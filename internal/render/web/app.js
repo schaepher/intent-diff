@@ -74,7 +74,81 @@
     state.chain = null;
     state.intent = null;
     window.scrollTo(0, 0);
+    centerTreeOnRoot();
     document.body.classList.remove('sidebar-open');
+  }
+
+  // 意图树画布：横向节点多时按实际宽度展开；按住鼠标拖动可平移画布（不影响点击节点跳转）。
+  function centerTreeOnRoot() {
+    if (!treeSection) return;
+    var canvas = treeSection.querySelector('.tree-canvas');
+    var rootCard = treeSection.querySelector('.tree-root-card');
+    if (!canvas || !rootCard) return;
+    var cr = canvas.getBoundingClientRect();
+    var rr = rootCard.getBoundingClientRect();
+    var target = canvas.scrollLeft + (rr.left + rr.width / 2) - (cr.left + cr.width / 2);
+    canvas.scrollLeft = Math.max(0, target);
+  }
+
+  function enableTreePan(canvas) {
+    if (!canvas) return;
+    var drag = null;
+    var suppressClick = false;
+    var clearSuppress = function () { suppressClick = false; };
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') return; // 触屏保留原生滚动
+      if (e.button !== undefined && e.button !== 0) return;
+      suppressClick = false;
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        scrollLeft: canvas.scrollLeft,
+        scrollY: window.pageYOffset,
+        moved: false
+      };
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        drag.moved = true;
+        canvas.classList.add('is-dragging');
+        try { canvas.setPointerCapture(drag.id); } catch (err) {}
+      }
+      e.preventDefault();
+      canvas.scrollLeft = drag.scrollLeft - dx;
+      window.scrollTo(window.pageXOffset, Math.max(0, drag.scrollY - dy));
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        suppressClick = true;
+        window.setTimeout(clearSuppress, 0);
+      }
+      canvas.classList.remove('is-dragging');
+      try {
+        if (canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
+      } catch (err) {}
+      drag = null;
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('click', function (e) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    canvas.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
+
+  if (treeSection) {
+    enableTreePan(treeSection.querySelector('.tree-canvas'));
   }
 
   function setIntent(intentId, opts) {
