@@ -27,6 +27,7 @@ agent **只写 JSON**，不写 HTML。
 渲染时用 `--source-root <repo-id>=<path>` 指定各仓真实源码根（默认用仓库 checkout，
 不会跳到重放快照）。单仓时 `--source-root <path>`。
 
+每个 change 都必须写 `display_order`（正整数，调用方序号必须小于被调用方），
 变更要写稳定 `id`（修订时不变），调用方用 `references` 链接到后面的实现分组；页面会展示
 本次生效的排除规则与被跳过的文件（`validate --json` 的 `exclude_rules`/`excluded[]`）。
 每个非根意图默认写 `parent`（链内指向上一意图；分支/跨链按真实依赖），生成的页面自带
@@ -104,7 +105,8 @@ agent **只写 JSON**，不写 HTML。
 你在做“意图链代码评审”。按以下约束产出 review.json：
 1) 每条独立需求一个 chain；链内意图严格线性，意图边界按业务理由划分。
 2) 意图 i 的 patch 相对 State(i-1)；上一意图的代码是当前意图的 context。
-3) 一个 change 一个 hunk；同文件多处修改拆多个 change，每个 change 写 business_explanation（为什么改）。
+3) 一个 change 一个 hunk；同文件多处修改拆多个 change，每个 change 写 business_explanation（为什么改）
+   和 display_order（必填，按阅读顺序递增；调用方序号必须小于被调用方）。
 4) 不得提前放入后续意图的代码；不得按文件或 hunk 机械拆意图。
 5) 只输出 JSON。随后运行：
    intent-review fill review.json --repo . -o review.filled.json

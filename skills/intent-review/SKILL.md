@@ -30,8 +30,10 @@ description: 把一次代码变更拆成有序意图链，产出 intent-review J
 9. **调用处交代新函数职责并链接实现**：上层引用新函数时，`business_explanation` 说明“它解决什么问题”，
    并用 `references` 指向后面的实现（`"<intent-id>/<change-id>"` 或 `"<intent-id>#<display_group>"`），
    让评审者顺着主流程读、需要时再跳转深入。
-10. **展示顺序由表及里**：用 `display_order` 把“页面入口 / 主流程 / 调用方”排在前面，
-   再排“辅助函数 / 策略 / 配置定义”；`display_group` 写分组名。**不要**为了展示顺序调整
+10. **强制设置 `display_order`，展示顺序由表及里**：**每个 change 都必须写 `display_order`**
+   （正整数，建议按 10/20/30 递增）；把“页面入口 / 主流程 / 调用方”排在前面，
+   再排“辅助函数 / 策略 / 配置定义”。同一意图内必须满足**调用方 `display_order` 小于被调用方**：
+   调用处在前、新函数定义在后。`display_group` 写分组名。**不要**为了展示顺序调整
    `changes` 数组顺序——数组顺序就是重放顺序，会让行号语义变复杂。
 11. **跨仓按需声明**：同一需求涉及多个仓库时，顶层写 `repos[]`（id/path/base_commit/head_ref），
    每个 change 写 `repo`；同一意图可以跨仓。单仓文档不要写 `repos`/`repo`。
@@ -88,10 +90,12 @@ git diff <base> <head>            # 只看，不要直接按 hunk 分配给意�
 - 重命名：`"renamed_from": "旧路径"`，`file` 写新路径（保留 rename 语义，不拆成删除+新增）。
 - 二进制文件：`"binary": true`，不需要 lines/patch，页面只展示说明块。
 - 每个非根意图写 `"parent": "<前一意图 id>"`；分支共享父节点，跨链写 `<chain-id>/<intent-id>`。
+- **每个 change 必写 `"display_order"`**：按阅读顺序递增编号；调用方的序号必须小于被调用方。
+  漏写会导致页面按重放顺序展示（往往先出现新函数定义、后出现调用方）。
 
 ### 5. 输出骨架 JSON
 
-多仓与展示顺序（可选字段，按需使用）：
+多仓与展示顺序（`display_order` 必填；`repos`/`display_group` 等按需使用）：
 
 ```json
 {
@@ -150,9 +154,12 @@ git diff <base> <head>            # 只看，不要直接按 hunk 分配给意�
           "risk_notes": "阈值待运维确认。",
           "changes": [
             {
+              "id": "ch-001",
               "file": "src/gateway/handler.go",
               "location": "Handler 入口（限流判断前）",
               "business_explanation": "限流必须紧贴入口且在下游调用之前，才能挡住被放大的请求量。",
+              "display_order": 10,
+              "display_group": "主流程",
               "patch": [
                 "@@ -12,6 +12,10 @@",
                 " func Handler(w http.ResponseWriter, r *http.Request) {",
@@ -233,6 +240,7 @@ intent-review render review.filled.json -o review.html --repo .
 - 方案调整后在链尾追加“修正意图”——直接改原意图并重新 fill，前面不要留过期代码。
 - 把一个新增文件整体当成一个 change——按调用关系拆成多个 change，各自解释。
 - 为了页面顺序调整 `changes` 数组顺序——用 `display_order`，数组顺序是重放语义。
+- 漏写 `display_order` 或调用方序号大于被调用方——页面会变成“先定义新函数、后展示调用”，必须补齐/修正序号。
 - 修订时改 change 的 `id`（或干脆不写 id）——保持稳定 id，否则更新摘要会误报文件增删。
 - 新增函数只写“这里实现了 X”，不写它在调用链里的位置/职责——补齐职责说明 + `references`。
 - 多仓时把仓库拼进 `file`（如 `web:src/a.ts`）——用 `repo` + `file`。

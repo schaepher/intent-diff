@@ -100,6 +100,7 @@ patch 重放顺序 = `changes` 数组顺序（校验语义）；页面展示顺�
 ```
 
 - `display_order` 数值小的先展示；未设置的排在已设置之后（保持声明顺序）；同值按声明顺序。
+  **agent skill 强制每个 change 都写 `display_order`**（调用方序号小于被调用方），工具侧仍允许缺省以保持兼容。
 - `display_group` 渲染成分组标题（同一分组的 change 连续展示），`display_group_note` 写整组说明
   （同组取首个非空值）：有调用关系的函数一起解释，独立函数各自分组/单独解释。
 - `references` 生成“继续阅读”链接：`<intent-id>/<change-id 或 1 基下标>` 指向 change，
